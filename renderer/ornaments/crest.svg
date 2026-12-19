@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48">
+ <defs>
+  <linearGradient id="metal" x2="0" y2="1">
+   <stop stop-color="#fff0b8"/><stop offset=".25" stop-color="#9b7036"/><stop offset=".45" stop-color="#f1d491"/><stop offset=".75" stop-color="#71502b"/><stop offset="1" stop-color="#e7c57d"/>
+  </linearGradient>
+  <radialGradient id="gem" cx=".32" cy=".3" r=".75">
+   <stop stop-color="#ffc69a"/><stop offset=".24" stop-color="#ed5c39"/><stop offset=".6" stop-color="#a21611"/><stop offset="1" stop-color="#330707"/>
+  </radialGradient>
+  <g id="wing" fill="url(#metal)" stroke="#21150b" stroke-width=".8">
+   <path d="M29 18Q23 10 10 12L1 8Q5 17 16 17L3 15Q9 23 20 22L8 21Q14 28 21 27L14 27Q17 32 26 32Z"/>
+   <path d="M31 5C18 7 13 24 27 36L23 39L32 46V37C13 24 26 11 31 5Z"/>
+  </g>
+ </defs>
+ <use href="#wing"/><use href="#wing" transform="translate(64) scale(-1 1)"/>
+ <path d="M32 1L36 11L44 22L32 40L20 22L28 11Z" fill="#241a13" stroke="url(#metal)" stroke-width="2"/>
+ <path d="M32 10L40 22L32 35L24 22Z" fill="url(#gem)" stroke="#deb76d"/>
+ <path d="M32 11L28 22L32 34L36 22Z M24 22H40" fill="none" stroke="#ffce93" opacity=".35"/>
+</svg>

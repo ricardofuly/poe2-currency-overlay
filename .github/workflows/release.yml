@@ -1,0 +1,67 @@
+name: Publish overlay release
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/releases/v*.md']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'ricardofuly/poe2-currency-overlay' && github.ref == 'refs/heads/master'
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: --linux AppImage
+            name: linux
+          - os: windows-latest
+            target: --win nsis
+            name: windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build:item
+      - run: node scripts/test-item-data.mjs
+      - run: node scripts/test-floor-window.js
+      - run: npx electron-builder ${{ matrix.target }} --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            dist/*.AppImage
+            dist/*.exe
+            dist/*.blockmap
+            dist/latest*.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Publish tested packages and update metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          for file in POE2-Currency-Overlay.AppImage POE2-Currency-Overlay-Setup.exe latest.yml latest-linux.yml; do
+            test -s "assets/$file"
+          done
+          gh release create "$tag" --target "$GITHUB_SHA" --title "POE2 Currency Overlay $tag" --notes-file ".github/releases/$tag.md" assets/*

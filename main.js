@@ -789,6 +789,7 @@ function createWindow() {
   win.on('moved', debouncedSaveBounds);
   win.on('resized', debouncedSaveBounds);
   win.on('closed', () => {
+    floorWindow.destroy();
     win = null;
   });
 }
@@ -858,6 +859,7 @@ function syncOverlayState() {
 }
 
 function hideOverlay(toGame) {
+  floorWindow.hide();
   overlayShown = false;
   try {
     const wasFocused = win.isFocused();
@@ -945,6 +947,13 @@ function registerItemHotkey() {
   }
 }
 
+const floorWindow = require('./renderer/item/floor-window').createFloorWindow({ BrowserWindow, screen });
+ipcMain.on('item-floor', (event, data) => {
+  if (!win || event.sender !== win.webContents || !overlayShown) return;
+  floorWindow.show({ ...data, dyslexic: !!config.dyslexicFont }, win.getBounds());
+});
+ipcMain.on('floor-ready', (event, id, loading) => floorWindow.reveal(event.sender, id, loading));
+
 let itemHotkeyBusy = false;
 let lastConsumedItemText = ''; // never re-serve a copy we already price-checked
 
@@ -989,6 +998,8 @@ function startHookListener() {
   try {
     uIOhook.on('keydown', (e) => { const n = nameOfKey(e.keycode); if (n) heldMods.add(n); });
     uIOhook.on('keyup', (e) => { const n = nameOfKey(e.keycode); if (n) heldMods.delete(n); });
+    // Dismiss even during lookup so a late price cannot reopen the tooltip.
+    uIOhook.on('mousedown', floorWindow.hide);
     uIOhook.start();
     hookListening = true;
   } catch (err) {
@@ -1060,6 +1071,7 @@ const looksLikeItemText = (t) => !!t && ITEM_TEXT_MARKERS.some((m) => t.includes
 async function onItemHotkey(mode = 'pin', acc = null) {
   if (itemHotkeyBusy) return;
   itemHotkeyBusy = true;
+  const floorId = floorWindow.begin();
   logToggle('item-hotkey', `press mode=${mode} winFocused=${!!(win && win.isFocused())}`);
   const held = String(acc || config.itemHotkey || '');
   try {
@@ -1203,7 +1215,7 @@ async function onItemHotkey(mode = 'pin', acc = null) {
       return;
     }
     lastConsumedItemText = text;
-    if (win) win.webContents.send('item-copied', text);
+    if (win) win.webContents.send('item-copied', text, floorId);
   } finally {
     itemHotkeyBusy = false;
   }

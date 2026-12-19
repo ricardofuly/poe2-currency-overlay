@@ -6,6 +6,16 @@
 // each cut; the popup and the history viewer both read from here automatically.
 window.RELEASE_NOTES = [
   {
+    version: '3.0.8',
+    date: '2026-12-19',
+    notes: [
+      "Price Check shows the suggested floor by your cursor. Click anywhere or move away to dismiss it.",
+      "Updated item and modifier data in all six languages, including new swords. Fixed missing item art for Twilight Longsword.",
+      "The default theme has new tab icons, gold borders and clearer mod labels.",
+      "This build checks for updates from ricardofuly/poe2-currency-overlay and ignores older versions.",
+    ],
+  },
+  {
     version: '3.0.7',
     date: '2026-09-18',
     notes: [

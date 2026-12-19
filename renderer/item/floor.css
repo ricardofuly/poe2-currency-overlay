@@ -1,0 +1,4 @@
+@font-face { font-family: Cinzel; font-weight: 600; src: url("../fonts/cinzel-latin-600-normal.woff2"); }
+@font-face { font-family: OpenDyslexic; src: url("../fonts/OpenDyslexic-Regular.woff2"); }
+body { margin: 0; overflow: hidden; background: transparent; }
+canvas { display: block; width: 100vw; height: 100vh; }

@@ -1714,6 +1714,7 @@
   document.addEventListener('pointerup', () => { setTimeout(releaseRender, 80); }, true);
 
   function render() {
+    if (queuedCheck && !state.searching) queueMicrotask(drainCheck);
     const root = $('item-root');
     if (!root) return;
     if (pointerHeld) { renderHeld = true; return; }
@@ -2489,7 +2490,46 @@
     } catch { return null; }
   }
 
-  async function tryParse(text) {
+  // Keep only the latest hotkey while the panel is pricing another item.
+  // A trade response uses the active model to compute its floor.
+  let queuedCheck = null;
+  let checking = false;
+  async function drainCheck() {
+    if (checking || !queuedCheck || state.searching) return;
+    const { text, id } = queuedCheck;
+    queuedCheck = null;
+    checking = true;
+    try {
+      if (state.item?.rawText === text && Date.now() - lastAutoAt < 1000 && state.results) {
+        sendFloor(id, state.item, false);
+      } else {
+        await tryParse(text, id);
+      }
+    } finally {
+      checking = false;
+      if (queuedCheck) drainCheck();
+    }
+  }
+
+  function sendFloor(id, item, loading) {
+    if (!id || item !== state.item) return;
+    const exchange = !!item.currencyTag;
+    const floor = state.results?.suggested;
+    const amount = exchange ? state.currencyResult?.price : floor?.amount;
+    const priced = !loading && Number.isFinite(amount) && amount > 0;
+    const unit = exchange ? 'exalted' : floor?.currency;
+    const name = item.title || item.currencyName || item.base;
+    const base = item.base !== name ? item.base : null;
+    const label = exchange ? t('ui.tabs.currency_label') : t('item.floor.label');
+    let value = loading ? t('item.search.searching_label') : t('itemtab.history.no_price_yet');
+    if (priced) {
+      const price = (exchange ? fmtNum(amount) : String(amount)) + ' ' + window.currencyDisplayName(unit);
+      value = exchange ? t('currency.row.unit_each', { unit: price }) : price;
+    }
+    window.api.itemFloor({ id, name, base, label, value, loading, priced });
+  }
+
+  async function tryParse(text, floorId) {
     text = String(text || '').replace(/^﻿/, ''); // BOM-proof (pasted from files/editors)
     if (!text || !looksLikeItem(text)) return false;
     if (window.noteItemText) window.noteItemText(text); // for an item bug report, opt-in
@@ -2519,7 +2559,9 @@
         state.stale = false;
         state.notice = null;
         render();
-        doCurrencyPrice();
+        sendFloor(floorId, viaCurrency, true);
+        await doCurrencyPrice();
+        sendFloor(floorId, viaCurrency, false);
         return true;
       }
       state.notice = t('itemtab.notice.parse_failed', { error: res.error });
@@ -2541,7 +2583,10 @@
     // manual copy could be "missing" - the old tip described a PoE1 distinction.
     state.notice = null;
     render();
-    autoSearch(); // auto-search on paste/hotkey: one keystroke -> priced comps
+    const checked = state.item;
+    sendFloor(floorId, checked, true);
+    await autoSearch();
+    sendFloor(floorId, checked, false);
     return true;
   }
 
@@ -2612,7 +2657,7 @@
     if (sig && sig === lastAutoSig && now - lastAutoAt < 1000) return; // same item, just searched
     lastAutoAt = now;
     lastAutoSig = sig;
-    doSearch();
+    return doSearch();
   }
 
   // CX-only currency/fragments (Raven's Reflection, pinnacle keys, ...) carry no
@@ -3000,7 +3045,11 @@
     // price-check hotkey in game: main copied the hovered item and showed the
     // overlay - jump straight to the Items tab with it parsed and searching
     if (window.api.onItemCopied) {
-      window.api.onItemCopied((text) => { setTab(true); tryParse(text); });
+      window.api.onItemCopied((text, id) => {
+        setTab(true);
+        queuedCheck = { text, id };
+        drainCheck();
+      });
     }
     if (window.api.onItemCopyFailed) {
       window.api.onItemCopyFailed(() => {

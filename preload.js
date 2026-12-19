@@ -117,7 +117,8 @@ contextBridge.exposeInMainWorld('api', {
   itemPeekShow: (payload) => ipcRenderer.send('item-peek-show', payload),
   itemPeekHide: () => ipcRenderer.send('item-peek-hide'),
   readClipboard: () => ipcRenderer.invoke('read-clipboard'),
-  onItemCopied: (cb) => ipcRenderer.on('item-copied', (_e, text) => cb(text)),
+  onItemCopied: (cb) => ipcRenderer.on('item-copied', (_e, text, id) => cb(text, id)),
+  itemFloor: data => ipcRenderer.send('item-floor', data),
   onItemCopyFailed: (cb) => ipcRenderer.on('item-copy-failed', () => cb()),
   onTrade2Wait: (cb) => ipcRenderer.on('trade2-wait', (_e, info) => cb(info)),
   writeClipboard: (text) => ipcRenderer.invoke('write-clipboard', text)
