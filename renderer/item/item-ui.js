@@ -400,9 +400,10 @@
     hdrMain.appendChild(head);
     if (strip) hdrMain.appendChild(strip);
     const hw = el('div', 'hdr-wrap');
-    if (item.icon) {
+    if (item.icon && item.icon !== '%NOT_FOUND%') {
       const iw = el('div', 'hd-icon-wrap');
       iw.innerHTML = `<img class="hd-icon" src="${esc(item.icon)}" alt="">` + pipsHtml(item.sockets);
+      iw.querySelector('img').onerror = () => iw.remove();
       hw.appendChild(iw);
     }
     hw.appendChild(hdrMain);
@@ -1189,7 +1190,7 @@
         const it = el('div', 'hist-item');
         it.onclick = () => h.onHistoryOpen && h.onHistoryOpen(i);
         const iconSrc = rec.icon || (rec.model && rec.model.icon);
-        if (iconSrc) {
+        if (iconSrc && iconSrc !== '%NOT_FOUND%') {
           const img = el('img', 'hist-icon');
           img.src = iconSrc;
           img.onerror = () => img.remove();

@@ -51,7 +51,7 @@ if (process.platform === 'linux') {
 }
 
 const API_BASE = 'https://api.poe2scout.com';
-const USER_AGENT = 'POE2-Price-Overlay/1.0 (https://github.com/POE2-VibeTools/poe2-currency-overlay)';
+const USER_AGENT = 'POE2-Price-Overlay/1.0 (https://github.com/ricardofuly/poe2-currency-overlay)';
 const CONFIG_FILE = () => path.join(app.getPath('userData'), 'overlay-config.json');
 
 // Item price-check: rate-limited PoE2 trade2 API client (main process).
@@ -70,7 +70,7 @@ const CX_CATALOG = require('./cx-catalog.json');
 // copy of the app silently switches its data source to the live feed.
 const FEED_MANIFEST_URL =
   process.env.POE2_FEED_MANIFEST || // dev/test override
-  'https://raw.githubusercontent.com/POE2-VibeTools/poe2-currency-overlay/master/feed.json';
+  'https://raw.githubusercontent.com/ricardofuly/poe2-currency-overlay/master/feed.json';
 const FEED_CHECK_MS = 15 * 60 * 1000; // on load + every 15 minutes
 let liveFeed = null; // { base, upstream } when active
 
@@ -119,8 +119,8 @@ async function checkFeed() {
 // and applies it on one click ("Update & restart"). Dev builds, or any download
 // failure, fall back to a manual notice that opens the download page.
 const RELEASES_API =
-  'https://api.github.com/repos/POE2-VibeTools/poe2-currency-overlay/releases/latest';
-const DOWNLOAD_PAGE = 'https://poe2-vibetools.github.io/poe2-currency-overlay/';
+  'https://api.github.com/repos/ricardofuly/poe2-currency-overlay/releases/latest';
+const DOWNLOAD_PAGE = 'https://github.com/ricardofuly/poe2-currency-overlay/releases/latest';
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000; // on load + every 6 hours
 let updateState = { status: 'idle', version: null }; // idle | downloading | ready | manual
 let autoUpdaterRef = null;
@@ -129,15 +129,7 @@ function pushUpdateState() {
   if (win && !win.isDestroyed()) win.webContents.send('update-state', updateState);
 }
 
-function cmpVer(a, b) {
-  const pa = String(a).replace(/^v/, '').split('.').map(Number);
-  const pb = String(b).replace(/^v/, '').split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    const d = (pa[i] || 0) - (pb[i] || 0);
-    if (d) return d;
-  }
-  return 0;
-}
+const semver = require('semver');
 
 // fallback: version notice only, button opens the download page
 async function checkUpdateManual() {
@@ -150,7 +142,7 @@ async function checkUpdateManual() {
     const rel = await res.json();
     const latest = String(rel.tag_name || '').replace(/^v/, '');
     const mine = process.env.POE2_FAKE_VERSION || app.getVersion();
-    if (latest && cmpVer(latest, mine) > 0 && updateState.status === 'idle') {
+    if (semver.valid(latest) && semver.valid(mine) && semver.gt(latest, mine) && updateState.status === 'idle') {
       updateState = { status: 'manual', version: latest };
       pushUpdateState();
     }
@@ -162,6 +154,7 @@ function initUpdates() {
     try {
       const { autoUpdater } = require('electron-updater');
       autoUpdaterRef = autoUpdater;
+      autoUpdater.allowDowngrade = false;
       autoUpdater.autoDownload = true;
       // MUST stay false: combined with our explicit quitAndInstall(), true makes
       // TWO installers race - the second one uninstalls what the first installed,

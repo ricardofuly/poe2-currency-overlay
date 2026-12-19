@@ -1048,7 +1048,7 @@
       gemLevelBonus,
       // item art from the EE2 base/unique db (null on a db miss - header shows no
       // icon then) + socket count for the pips overlay
-      icon: (parsed.info && parsed.info.icon) || null,
+      icon: resolveItemIcon(parsed.info?.icon, parsed.info?.refName || baseType, parsed.rarity),
       sockets: sockCount,
       // actual quality on the item (null when it has no Quality line) - seeds the
       // header q-range control the same way itemLevel seeds the ilvl one
@@ -1114,10 +1114,11 @@
   // Augmentable Sockets property row it already carries).
   function backfillModel(m) {
     if (!m) return;
+    m.icon = resolveItemIcon(m.icon, m.base, m.rarity) || undefined;
     if (m.icon === undefined && window.EE2 && window.EE2.ready) {
       const ent = (m.name && window.EE2.itemByRef('UNIQUE', m.name)) || window.EE2.itemByRef('ITEM', m.base);
       const one = Array.isArray(ent) ? ent[0] : ent;
-      m.icon = (one && one.icon) || null;
+      m.icon = resolveItemIcon(one?.icon, m.base, m.rarity);
     }
     if (m.sockets == null) {
       const sp = (m.mods || []).find((x) => /^Augmentable Sockets/.test(x.text || ''));
@@ -2337,10 +2338,22 @@
   }
 
 
+  function resolveItemIcon(icon, base, rarity, listings = []) {
+    if (icon && icon !== '%NOT_FOUND%') return icon;
+    if (rarity === 'Unique') return null;
+    // https://poe2db.tw/us/Twilight_Longsword
+    if (base === 'Twilight Longsword') return 'item/twilight-longsword.webp';
+    const match = listings.find(({ item }) => item && item.frameType <= 2 &&
+      (item.baseType || item.typeLine) === base && item.icon?.startsWith('https://web.poecdn.com/'));
+    return match?.item.icon || null;
+  }
+
   // RAW listings -> displayed result groups. History caches the raw API objects and
   // re-runs this on restore, so cached results always render in the CURRENT format
   // (sections, headline stats, diff rules) instead of a stale snapshot.
   function buildResults(rawListings, total) {
+    const model = state.item;
+    model.icon = resolveItemIcon(model.icon, model.base, model.rarity, rawListings);
     // diff basis: all active mods highlight as matches; only strict non-group mods
     // can be reported "lacking"
     const activeMods = state.item.mods.filter((m) => m.mode !== 'off' && m.id && !m.prop);

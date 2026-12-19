@@ -1,6 +1,6 @@
 {
   "name": "poe2-price-overlay",
-  "version": "3.0.7",
+  "version": "3.0.8",
   "description": "Hotkey-toggled currency price overlay for Path of Exile 2 - live rates, arbitrage signals, 7d trends",
   "main": "main.js",
   "scripts": {
@@ -54,7 +54,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "POE2-VibeTools",
+        "owner": "ricardofuly",
         "repo": "poe2-currency-overlay"
       }
     ],
@@ -73,7 +73,7 @@
   "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
-    "url": "https://github.com/POE2-VibeTools/poe2-currency-overlay.git"
+    "url": "https://github.com/ricardofuly/poe2-currency-overlay.git"
   },
   "devDependencies": {
     "electron": "^43.1.1",
@@ -86,6 +86,7 @@
     "electron-updater": "^6.8.9",
     "koffi": "^3.1.2",
     "neverthrow": "^8.2.0",
+    "semver": "^7.8.5",
     "uiohook-napi": "^1.5.5"
   }
 }
