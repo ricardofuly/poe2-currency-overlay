@@ -17,15 +17,20 @@ import { execFileSync } from "node:child_process";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA_ROOT = path.join(HERE, "..", "renderer", "vendor", "ee2", "data");
-const RAW = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/renderer/public/data";
+const revision = process.env.EE2_REVISION || "master";
+if (revision !== "master" && !/^[0-9a-f]{40}$/.test(revision)) throw new Error("Invalid EE2 revision");
+const RAW = `https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/${revision}/renderer/public/data`;
 // app_i18n.json is EE2's OWN interface translation - we have our own catalogs, skip it.
-const FILES = ["items.ndjson", "stats.ndjson", "client_strings.js"];
+// Scheduled imports only update JSON data. Executable parser translations
+// stay pinned until a maintainer reviews them during a manual import.
+const FILES = ["items.ndjson", "stats.ndjson"];
+if (process.env.EE2_DATA_ONLY !== "1") FILES.push("client_strings.js");
 const DEFAULT_LANGS = ["en", "ru", "pt", "de", "fr", "es"];
 
 const langs = process.argv.slice(2).length ? process.argv.slice(2) : DEFAULT_LANGS;
 
 async function get(url) {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
   return Buffer.from(await res.arrayBuffer());
 }
@@ -36,6 +41,8 @@ for (const lang of langs) {
   let bytes = 0;
   for (const file of FILES) {
     let buf = await get(`${RAW}/${lang}/${file}`);
+    // The runtime reader requires a final newline for the last indexed record.
+    if (file.endsWith(".ndjson") && buf.at(-1) !== 10) buf = Buffer.concat([buf, Buffer.from("\n")]);
     // The bundled parser indexes one stat per line. Newer EE2 data also
     // groups alternatives under resolve/stats. Keep the existing first-match
     // rule for ambiguous matchers while indexing each distinct reference.

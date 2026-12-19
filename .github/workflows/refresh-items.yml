@@ -1,0 +1,81 @@
+name: Refresh PoE2 item data
+on:
+  schedule:
+    - cron: '17 9 1 * *'
+  workflow_dispatch:
+  # Exercise the importer when its own implementation changes.
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/refresh-items.yml
+      - scripts/check-ee2-refresh.mjs
+      - scripts/vendor-ee2-lang.mjs
+
+concurrency: monthly-ee2-refresh
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    if: github.repository == 'ricardofuly/poe2-currency-overlay' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.commit.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Download all six languages from one EE2 commit
+        run: |
+          revision=$(curl --fail --silent --show-error --retry 3 https://api.github.com/repos/Kvan7/Exiled-Exchange-2/commits/master | jq -er .sha)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "EE2_REVISION=$revision" >> "$GITHUB_ENV"
+          echo "EE2 commit [$revision](https://github.com/Kvan7/Exiled-Exchange-2/commit/$revision)" >> "$GITHUB_STEP_SUMMARY"
+          EE2_DATA_ONLY=1 EE2_REVISION="$revision" node scripts/vendor-ee2-lang.mjs
+      - name: Check references, indexes and clipboard parsing
+        run: |
+          node scripts/check-ee2-refresh.mjs
+          npm run build:item
+          node scripts/test-item-data.mjs
+      - id: commit
+        name: Release only validated changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          data=renderer/vendor/ee2/data
+          if git diff --quiet -- "$data"; then
+            echo "Item data is current. No new version needed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Avoid publishing unrelated work in progress from master.
+          current="v$(node -p "require('./package.json').version")"
+          test "$(gh release view --json tagName --jq .tagName)" = "$current"
+          git diff --exit-code --stat "$current" HEAD -- renderer '*.js' package.json package-lock.json
+          tag=$(npm version patch --no-git-tag-version --ignore-scripts)
+          node scripts/item-release-notes.mjs
+          git add "$data" package.json package-lock.json renderer/release-notes.js ".github/releases/$tag.md"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Refresh EE2 data for $tag ($EE2_REVISION)"
+          gh auth setup-git
+          git push origin HEAD:master
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Updated data for $tag." >> "$GITHUB_STEP_SUMMARY"
+
+  # A push made with GITHUB_TOKEN does not start another push workflow.
+  release:
+    needs: refresh
+    if: needs.refresh.outputs.revision != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      revision: ${{ needs.refresh.outputs.revision }}

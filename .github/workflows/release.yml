@@ -1,5 +1,10 @@
 name: Publish overlay release
 on:
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
   workflow_dispatch:
   push:
     branches: [master]
@@ -24,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.revision || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -51,6 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.revision || github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
@@ -64,4 +71,4 @@ jobs:
           for file in POE2-Currency-Overlay.AppImage POE2-Currency-Overlay-Setup.exe latest.yml latest-linux.yml; do
             test -s "assets/$file"
           done
-          gh release create "$tag" --target "$GITHUB_SHA" --title "POE2 Currency Overlay $tag" --notes-file ".github/releases/$tag.md" assets/*
+          gh release create "$tag" --target "$(git rev-parse HEAD)" --title "POE2 Currency Overlay $tag" --notes-file ".github/releases/$tag.md" assets/*
