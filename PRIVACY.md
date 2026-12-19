@@ -8,7 +8,7 @@ The POE2 Currency Overlay runs on your PC. It has **no analytics, no telemetry, 
 
 - **poe2scout.com** - live currency rates and item icons and price history. Ordinary web requests (poe2scout sees your IP, as any website does).
 - **Path of Exile official trade site (pathofexile.com)** - price checks and the currency exchange. These use your own pathofexile.com login, which is stored on your PC and used to talk to GGG directly. We never see your login, your searches, or your items.
-- **GitHub** - checking for app updates and fetching the currency feed file.
+- **GitHub** - checking for updates, fetching the currency feed and opening bug reports you request.
 - **Google (script.google.com)** - only when you submit the in-app Bug or Feedback form.
 - **poe2-overlay-api.dbatchell.workers.dev** - only when you use the "Send my stash tabs" button in the Net Worth tab (see below). The app does not contact it otherwise.
 
@@ -37,14 +37,14 @@ While **reprice mode** is switched on (its hotkey arms and disarms it), the app 
 
 These are the only things we receive, all of which you choose to send:
 
-1. **Bug and feedback reports** submitted from the in-app form. A report contains what you type (your description, and an optional contact only if you add one), the app version and a timestamp, and - for bug reports only - a short **activity log**: the last 60 or so in-app actions (buttons clicked, settings toggled, currency and item type names, and any error messages), and the **last item you pasted into the app**, so the problem can be reproduced. Only text the app already recognised as an item is kept, so nothing else you copy can end up in a report. Reports are stored in a private Google Sheet.
+1. **Bug reports** open a public issue draft in your browser on [the fork’s GitHub page](https://github.com/ricardofuly/poe2-currency-overlay/issues). Your description and app version are included. You can opt in to an editable block with platform, screen and window sizes, language, active tab, recent actions and errors, and the last item text. Remove sensitive information before opening GitHub. Short drafts use the browser URL and can appear in browser history. For long drafts the button copies the body to your clipboard for you to paste. The title uses the first line of your description. GitHub publishes the issue under your account only when you submit it there.
 
-   A bug report also has an **"Include system information"** tick box, which describes your machine rather than the app: your screen resolution and scale, the overlay window's size, your operating system, the language the app is set to, and which tab you were on. The form has a link that shows you the exact text before you send, and unticking the box sends none of it.
+   **General feedback** still goes to the original project's Google Sheet with your description, feedback type, optional contact, version and timestamp.
 2. **Stash panel captures**, only if you use "Send my stash tabs", exactly as described above.
 3. **Price field crops**, only if you press Send in Settings > Reprice. If reprice meets a screen size the app has no digit templates for, it keeps the small crop of the price box - the number and the coloured block behind it, a few hundred bytes - and offers to send it so that size can be supported. Sent with it: the number you type in to say what the price really was, what the app read instead, your screen resolution and scale, the app version and your operating system. No item name, no account name, and nothing from anywhere else on your screen. The crops are shown to you before you send, nothing goes without the button press, and Discard throws them away.
 4. **Screen-size submissions for Reprice**, only if you use "Submit your screen size" in Settings > Reprice and press Send. You take three screenshots of the game's "Set Item Price" dialog with known numbers typed in, following the example images shown. Each upload is a **centre crop of the game window** around that dialog - which can include the name and icon of the item being priced, whatever scenery sits behind the dialog, and sometimes nearby chat lines; your stash panels lie outside the crop. You see exactly what was captured before anything is sent. Sent with it: your screen resolution and display scale, the game window's size, what the app's reader made of the frame, the app version and your operating system. You see each capture, can open it full size, and must confirm each one against its example before Send unlocks. These go to the same private bucket as the stash captures, under the same rules.
 
-That is all. None of it includes your account, your session, or anything personal beyond what you type.
+Review any optional diagnostics before sharing them.
 
 ## About the Cloudflare Worker in the repo
 

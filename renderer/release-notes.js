@@ -6,6 +6,14 @@
 // each cut; the popup and the history viewer both read from here automatically.
 window.RELEASE_NOTES = [
   {
+    version: '3.0.9',
+    date: '2026-12-19',
+    notes: [
+      "Bug opens a public GitHub issue draft for this fork. Review the report before publishing in your browser.",
+      "System information, recent activity and the last item are optional and editable.",
+    ],
+  },
+  {
     version: '3.0.8',
     date: '2026-12-19',
     notes: [

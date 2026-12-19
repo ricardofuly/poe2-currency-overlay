@@ -3398,26 +3398,30 @@ ipcMain.on('install-update', () => {
   }
 });
 
+const issueDraft = require('./renderer/issue-draft');
+ipcMain.handle('open-bug-issue', async (event, payload) => {
+  if (!win || event.sender !== win.webContents || !payload?.details?.trim()) return false;
+  try {
+    const draft = issueDraft(payload.details, payload.diagnostics, payload.version);
+    if (draft.body.length > 60000 || draft.copy !== payload.copy) return false;
+    if (draft.copy) clipboard.writeText(draft.body);
+    await shell.openExternal(draft.url);
+    return true;
+  } catch { return false; }
+});
+
 // in-app feedback -> Google Apps Script web app -> feedback Sheet. The /exec URL
 // is a public endpoint (no secret), so validation/limits live in the script.
 const FEEDBACK_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzzeXIgPXcpZJG3BSnd-feEIQ-7G_-41IHnZHptENI3QvYeTi0zgFBQg_WG0GUXMru-/exec';
 ipcMain.handle('submit-feedback', async (_e, payload) => {
   try {
+    if (payload?.kind !== 'feedback') return false;
     if (!/^https:\/\/script\.google\.com\//.test(FEEDBACK_ENDPOINT)) return false;
     const body = JSON.stringify({
       kind: String((payload && payload.kind) || 'feedback').slice(0, 20),
       type: String((payload && payload.type) || '').slice(0, 60),
       details: String((payload && payload.details) || '').slice(0, 5000),
       contact: String((payload && payload.contact) || '').slice(0, 200),
-      log: String((payload && payload.log) || '').slice(0, 20000),
-      // only present when the user ticked "include system information"; the renderer
-      // sends '' otherwise and we add nothing of our own here
-      system: String((payload && payload.system) || '').slice(0, 2000),
-      // the item text they last copied. NOT behind the tick box - it is something the
-      // user handed the app by pasting it in, not something read off their machine, and
-      // only text that already parsed as an item is ever kept. Bug reports only, and the
-      // form shows it to them before sending.
-      item: String((payload && payload.item) || '').slice(0, 2000),
       version: app.getVersion(),
       ts: new Date().toISOString()
     });

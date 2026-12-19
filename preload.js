@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('api', {
   setItemHotkeys: (binds) => ipcRenderer.invoke('set-item-hotkeys', binds),
   onTempMode: (cb) => ipcRenderer.on('overlay-temp-mode', (_e, v) => cb(v)),
   openExternal: (url) => ipcRenderer.send('open-external', url),
+  openBugIssue: payload => ipcRenderer.invoke('open-bug-issue', payload),
   submitFeedback: (payload) => ipcRenderer.invoke('submit-feedback', payload),
   fetchPrices: (force) => ipcRenderer.invoke('fetch-prices', force),
   fetchCatalog: () => ipcRenderer.invoke('fetch-catalog'),

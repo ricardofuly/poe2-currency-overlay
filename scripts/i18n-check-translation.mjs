@@ -20,7 +20,10 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const I18N = path.join(HERE, "..", "renderer", "i18n");
 const STRICT = process.argv.includes("--strict");
-const META = JSON.parse(fs.readFileSync(path.join(HERE, "..", "dev-docs", "i18n", "_meta.json"), "utf8"));
+const metaPath = path.join(HERE, "..", "dev-docs", "i18n", "_meta.json");
+// The public fork ships catalogs without the upstream translator notes.
+if (!fs.existsSync(metaPath) && !STRICT) console.warn("No translator notes. Skipping note-specific term checks.");
+const META = STRICT || fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, "utf8")) : {};
 
 function load(code) {
   const src = fs.readFileSync(path.join(I18N, `${code}.js`), "utf8");

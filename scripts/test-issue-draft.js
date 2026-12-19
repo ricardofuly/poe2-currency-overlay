@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict');
+const draft = require('../renderer/issue-draft');
+const details = 'Preço incorreto & teste #1?\nArma + escudo';
+const short = draft(details, '', 'v3.0.9');
+const url = new URL(short.url);
+assert.equal(url.origin + url.pathname, 'https://github.com/ricardofuly/poe2-currency-overlay/issues/new');
+assert.equal(url.searchParams.get('title'), '[Bug] Preço incorreto & teste #1?');
+assert.equal(url.searchParams.get('body'), details + '\n\nPOE2 Currency Overlay v3.0.9');
+assert.equal(short.copy, false);
+const long = draft(details, 'Test log\n' + '名'.repeat(1500), 'v3.0.9');
+assert(long.copy);
+assert(!new URL(long.url).searchParams.has('body'));
+assert(long.body.endsWith('名'.repeat(1500)));
+assert(long.body.includes('    Test log'));
+console.log('Issue draft OK');

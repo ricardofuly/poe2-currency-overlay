@@ -38,6 +38,7 @@ jobs:
       - run: npm run build:item
       - run: node scripts/test-item-data.mjs
       - run: node scripts/test-floor-window.js
+      - run: node scripts/test-issue-draft.js
       - run: npx electron-builder ${{ matrix.target }} --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:

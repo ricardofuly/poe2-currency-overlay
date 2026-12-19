@@ -3424,25 +3424,10 @@ function openFeedback(kind) {
   $('fb-title').textContent = isBug ? t('currency.feedback.title_bug') : t('currency.feedback.title_feedback');
   $('fb-type-row').classList.toggle('hidden', isBug); // bugs need no type picker
   $('fb-note').classList.toggle('hidden', !isBug);
-  // reset the disclosure each time the form opens, and wire it once
-  const list = $('fb-sysinfo-list');
-  if (list) {
-    list.classList.add('hidden');
-    const what = $('fb-sysinfo-what');
-    if (what && !what.dataset.wired) {
-      what.dataset.wired = '1';
-      what.addEventListener('click', () => {
-        const hidden = list.classList.contains('hidden');
-        // shows everything the box controls, verbatim: the machine block AND the item
-        // text, so nobody sends an item without having seen that it goes
-        if (hidden) {
-          list.textContent = [systemInfoText(), LAST_ITEM_TEXT && ('\n' + t('ui.feedback_modal.sysinfo_item_heading') + '\n' + LAST_ITEM_TEXT)]
-            .filter(Boolean).join('\n');
-        }
-        list.classList.toggle('hidden', !hidden);
-      });
-    }
-  }
+  $('fb-contact').classList.toggle('hidden', isBug);
+  $('fb-sysinfo').checked = false;
+  $('fb-diagnostics').value = '';
+  $('fb-diagnostics').classList.add('hidden');
   $('fb-details').placeholder = isBug
     ? t('currency.feedback.placeholder_bug')
     : t('currency.feedback.placeholder_feedback');
@@ -3451,6 +3436,7 @@ function openFeedback(kind) {
   $('fb-status').textContent = '';
   $('fb-status').className = 'fb-status';
   $('fb-send').disabled = false;
+  refreshIssueButton();
   logAction(`open ${fbKind} form`);
   $('feedback-modal').classList.remove('hidden');
   $('fb-details').focus();
@@ -3505,13 +3491,10 @@ function confirmDialog(message, opts = {}) {
 let LAST_ITEM_TEXT = '';
 window.noteItemText = (txt) => { try { LAST_ITEM_TEXT = String(txt || '').slice(0, 1500); } catch { /* ignore */ } };
 
-// Exactly what the "include system information" box sends, as text. It is shown to the
-// user verbatim before they send - describing it in prose invites them to imagine
-// something worse, or something better, than what actually goes.
 function systemInfoText() {
   const lines = [];
   try {
-    lines.push(`app: ${(config && config.__version) || ''} ${navigator.platform || ''}`.trim());
+    lines.push(`platform: ${navigator.platform || ''}`);
     lines.push(`screen: ${window.screen.width}x${window.screen.height} @${window.devicePixelRatio || 1}`);
     lines.push(`window: ${window.innerWidth}x${window.innerHeight}`);
     lines.push(`language: ${(config && config.language) || 'auto'}`);
@@ -3519,6 +3502,21 @@ function systemInfoText() {
     if (tabEl) lines.push(`tab: ${tabEl.textContent.trim()}`);
   } catch {}
   return lines.filter(Boolean).join('\n');
+}
+
+function bugPayload() {
+  const details = $('fb-details').value.trim();
+  const diagnostics = $('fb-sysinfo').checked ? $('fb-diagnostics').value.trim() : '';
+  const version = $('app-version').textContent.trim();
+  return { details, diagnostics, version, copy: window.issueDraft(details, diagnostics, version).copy };
+}
+
+function refreshIssueButton() {
+  const bug = fbKind === 'bug';
+  const copy = bug && bugPayload().copy;
+  $('fb-copy-note').classList.toggle('hidden', !copy);
+  $('fb-send').textContent = !bug ? t('ui.feedback_modal.send_button')
+    : copy ? t('ui.feedback_modal.issue_copy_button') : t('ui.feedback_modal.issue_button');
 }
 
 async function sendFeedback() {
@@ -3529,22 +3527,24 @@ async function sendFeedback() {
   status.textContent = t('currency.feedback.status_sending');
   status.className = 'fb-status';
   const isBug = fbKind === 'bug';
-  // The in-app activity log rides with every bug report, as it always has - it is what
-  // the app did, and it is disclosed on the form and in PRIVACY.md. The checkbox governs
-  // ONLY the system block, which is information about the machine rather than the app.
-  const withSys = isBug && !!($('fb-sysinfo') && $('fb-sysinfo').checked);
-  const ok = await window.api.submitFeedback({
-    kind: fbKind,
-    type: isBug ? 'Bug' : $('fb-type').value,
-    details,
-    contact: $('fb-contact').value.trim(),
-    log: isBug ? activityLogText() : '',
-    system: withSys ? systemInfoText() : '',
-    // No opt-out, same as the activity log: this is an item the user handed the app by
-    // pasting it in, not something read off their machine. Only text that already
-    // parsed as an item is ever kept, so nothing else on the clipboard can end up here.
-    item: isBug ? LAST_ITEM_TEXT : ''
-  });
+  let ok = false;
+  try {
+    if (isBug) {
+      const payload = bugPayload();
+      ok = await window.api.openBugIssue(payload);
+      if (ok) {
+        status.textContent = payload.copy ? t('ui.feedback_modal.issue_copy') : t('ui.feedback_modal.issue_opened');
+        status.className = 'fb-status ok';
+        $('fb-send').disabled = false;
+        window.api.hide(false);
+        return;
+      }
+    } else {
+      ok = await window.api.submitFeedback({
+        kind: 'feedback', type: $('fb-type').value, details, contact: $('fb-contact').value.trim()
+      });
+    }
+  } catch { ok = false; }
   if (ok) {
     status.textContent = t('currency.feedback.status_sent');
     status.className = 'fb-status ok';
@@ -3586,6 +3586,18 @@ async function main() {
   onActivate('set-help', () => window.api.openExternal(FAQ_URL));
   onActivate('set-support', () => window.api.openExternal(KOFI_URL));
   $('fb-cancel').addEventListener('click', closeFeedback);
+  $('fb-sysinfo').addEventListener('change', () => {
+    const field = $('fb-diagnostics');
+    const checked = $('fb-sysinfo').checked;
+    field.classList.toggle('hidden', !checked);
+    if (checked && !field.value) {
+      field.value = [systemInfoText(), activityLogText(),
+        LAST_ITEM_TEXT && t('ui.feedback_modal.sysinfo_item_heading') + '\n' + LAST_ITEM_TEXT
+      ].filter(Boolean).join('\n\n').slice(0, 30000);
+    }
+    refreshIssueButton();
+  });
+  for (const id of ['fb-details', 'fb-diagnostics']) $(id).addEventListener('input', refreshIssueButton);
   $('fb-send').addEventListener('click', sendFeedback);
   $('feedback-modal').addEventListener('click', (e) => { if (e.target.id === 'feedback-modal') maybeCloseFeedback(); });
 

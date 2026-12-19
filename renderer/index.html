@@ -162,7 +162,7 @@
                 <button id="btn-release-notes" class="set-login-btn" data-i18n="ui.settings.help.release_notes_button">View release notes</button>
               </div>
               <div class="settings-support">
-                <span id="set-bug" class="support-bug" role="button" tabindex="0" data-i18n-title="ui.settings.help.bug_tooltip" title="Report a bug (attaches a short activity log)">
+                <span id="set-bug" class="support-bug" role="button" tabindex="0" data-i18n-title="ui.settings.help.bug_tooltip" title="Report a bug on GitHub">
                   <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
                     <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
                       <path d="M9 4 L10.6 7.2" /><path d="M15 4 L13.4 7.2" />
@@ -327,7 +327,7 @@
     <main id="grandex-root" class="hidden"></main>
 
     <div id="support-bar">
-      <span id="btn-bug" class="support-bug" role="button" tabindex="0" data-i18n-title="ui.support.bug_tooltip" title="Report a bug (attaches a short activity log)">
+      <span id="btn-bug" class="support-bug" role="button" tabindex="0" data-i18n-title="ui.support.bug_tooltip" title="Report a bug on GitHub">
         <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
           <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
             <path d="M9 4 L10.6 7.2" /><path d="M15 4 L13.4 7.2" />
@@ -359,16 +359,16 @@
           <option value="Praise" data-i18n="ui.feedback_modal.type_option_praise">Praise</option>
         </select>
       </div>
-      <textarea id="fb-details" rows="4" data-i18n-ph="ui.feedback_modal.details_placeholder" placeholder="What happened, or what would you like to see?"></textarea>
+      <textarea id="fb-details" maxlength="5000" rows="4" data-i18n-ph="ui.feedback_modal.details_placeholder" placeholder="What happened, or what would you like to see?"></textarea>
       <input id="fb-contact" type="text" maxlength="200" data-i18n-ph="ui.feedback_modal.contact_placeholder" placeholder="Contact (optional) - Discord, email, etc." />
       <div id="fb-note" class="fb-note hidden">
-        <div data-i18n="ui.feedback_modal.log_note">A short activity log is attached to help us debug.</div>
+        <div data-i18n="ui.feedback_modal.log_note">Issues are public. Remove private data before opening GitHub.</div>
         <label class="fb-consent">
-          <input type="checkbox" id="fb-sysinfo" checked />
-          <span data-i18n="ui.feedback_modal.sysinfo_label">Include system information in this bug report</span>
+          <input type="checkbox" id="fb-sysinfo" />
+          <span data-i18n="ui.feedback_modal.sysinfo_label">Include diagnostics, recent actions and last item</span>
         </label>
-        <button type="button" id="fb-sysinfo-what" class="fb-linkish" data-i18n="ui.feedback_modal.sysinfo_what">Show me what that is</button>
-        <pre id="fb-sysinfo-list" class="fb-sysinfo-list hidden"></pre>
+        <textarea id="fb-diagnostics" class="hidden" rows="6" maxlength="30000" aria-labelledby="fb-note"></textarea>
+        <div id="fb-copy-note" class="hidden" data-i18n="ui.feedback_modal.issue_copy"></div>
       </div>
       <div class="fb-actions">
         <span id="fb-status" class="fb-status"></span>
@@ -426,6 +426,7 @@
   <script src="i18n/i18n.js"></script>
   <script src="release-notes.js"></script>
   <script src="reprice-rules.js"></script>
+  <script src="issue-draft.js"></script>
   <script src="renderer.js"></script>
   <script src="tutorial.js"></script>
   <script src="item-tab.bundle.js"></script>
